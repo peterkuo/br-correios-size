@@ -1,0 +1,1631 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Correios Box & Vol Weight — Brazil PAC/SEDEX box dimension limits (L+W+H <= 200 cm, max side 100 cm, >70 cm fee) and cubic weight (L*W*H/6000) calculator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Correios Box & Vol Weight">
+  <meta property="og:description" content="Check Brazil Correios PAC/SEDEX box dimension limits, >70 cm special format fee, and cubic weight (L×W×H/6000) offline.">
+  <title>Correios Box &amp; Vol Weight</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="fee"],
+.status-pill[data-status="below"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="over"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#billedWeightValue {
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.alert-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.alert-list[hidden] { display: none }
+.alert-item {
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.alert-item.is-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  min-height: 52px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+.preset-btn strong { font-size: 0.9rem }
+.preset-btn small { font-size: 0.72rem; color: var(--muted); line-height: 1.2 }
+.preset-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.preset-btn[aria-pressed="true"] small { color: #e6eee9 }
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+.rule-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mode-btn {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 8px;
+  min-height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+}
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.visual-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.swatch-ok { background: var(--accent) }
+.swatch-fee { background: var(--warn) }
+.swatch-over { background: var(--danger) }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#boxSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gauges {
+  display: grid;
+  gap: 10px;
+}
+
+.gauge-item {
+  display: grid;
+  gap: 5px;
+}
+
+.gauge-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gauge-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.gauge-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.gauge-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.16s ease;
+}
+.gauge-fill[data-state="fee"] { background: var(--warn) }
+.gauge-fill[data-state="over"] { background: var(--danger) }
+
+.gauge-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.35;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+.bd-cell span { font-size: 0.74rem; color: var(--muted) }
+.bd-cell strong { font-size: 0.92rem }
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .num-grid { grid-template-columns: 1fr }
+  .rule-row { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share { display: block; width: 100%; margin-top: .75rem; background: var(--soft); overflow-wrap: anywhere; font-weight: 600 }
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.constants-note {
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">Correios Box &amp; Vol Weight</strong>
+          <span class="region-badge" data-text="regionBadge">Brazil · BR</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Billed freight weight (PAC / SEDEX)</span>
+        <span id="statusPill" class="status-pill" data-status="ok">Standard OK</span>
+      </div>
+      <div class="hero-metric">
+        <output id="billedWeightValue" dir="ltr">2.00 kg</output>
+        <span id="billingReason" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span id="heroSubSummary" class="muted num">Sum 81 / 200 cm · Max side 36 / 100 cm</span>
+      </div>
+      <ul id="limitAlerts" class="alert-list" hidden></ul>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="presetsLabel">Quick box presets (cm)</span>
+        <div class="preset-grid" role="group">
+          <button type="button" class="preset-btn" data-preset="p">
+            <strong data-text="presetP">Box S</strong>
+            <small class="num">24×16×12</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="m">
+            <strong data-text="presetM">Box M</strong>
+            <small class="num">36×27×18</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="g">
+            <strong data-text="presetG">Box L</strong>
+            <small class="num">50×40×30</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="long70">
+            <strong data-text="presetLong">Long &gt;70</strong>
+            <small class="num">75×20×20</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="dimL" class="label" data-text="lengthLabel">Length (cm)</label>
+          <div class="stepper">
+            <button id="dimLDown" type="button" aria-label="Length −5 cm">−5</button>
+            <input id="dimL" type="number" inputmode="decimal" min="0.5" max="300" step="0.5" value="36">
+            <button id="dimLUp" type="button" aria-label="Length +5 cm">+5</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dimW" class="label" data-text="widthLabel">Width (cm)</label>
+          <div class="stepper">
+            <button id="dimWDown" type="button" aria-label="Width −5 cm">−5</button>
+            <input id="dimW" type="number" inputmode="decimal" min="0.5" max="300" step="0.5" value="27">
+            <button id="dimWUp" type="button" aria-label="Width +5 cm">+5</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dimH" class="label" data-text="heightLabel">Height (cm)</label>
+          <div class="stepper">
+            <button id="dimHDown" type="button" aria-label="Height −5 cm">−5</button>
+            <input id="dimH" type="number" inputmode="decimal" min="0.5" max="300" step="0.5" value="18">
+            <button id="dimHUp" type="button" aria-label="Height +5 cm">+5</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="actualWeight" class="label" data-text="weightLabel">Actual weight (kg)</label>
+          <div class="stepper">
+            <button id="weightDown" type="button" aria-label="Weight −0.5 kg">−0.5</button>
+            <input id="actualWeight" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="2">
+            <button id="weightUp" type="button" aria-label="Weight +0.5 kg">+0.5</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="exemptionLabel">Cubic weight exemption rule</span>
+        <div class="rule-row" role="group">
+          <button type="button" class="mode-btn" data-rule="exempt5" data-text="ruleExempt5">≤ 5 kg exempt (PAC/SEDEX)</button>
+          <button type="button" class="mode-btn" data-rule="exempt10" data-text="ruleExempt10">≤ 10 kg exempt (Counter)</button>
+          <button type="button" class="mode-btn" data-rule="always" data-text="ruleAlways">Always max (0 kg)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card visual-card">
+      <div class="visual-head">
+        <h2 class="chart-title" data-text="visualTitle">Box Proportions &amp; Limit Gauges</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-ok"></i><span data-text="legendOk">OK</span></span>
+          <span class="leg-item"><i class="swatch swatch-fee"></i><span data-text="legendFee">&gt;70 cm</span></span>
+          <span class="leg-item"><i class="swatch swatch-over"></i><span data-text="legendOver">Over</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="boxSvg" viewBox="0 0 640 200" role="img" aria-label="Proportional box diagram"></svg>
+      </div>
+
+      <div class="gauges">
+        <div class="gauge-item">
+          <div class="gauge-head">
+            <span class="label" data-text="gaugeSideLabel">Longest side</span>
+            <span class="num gauge-val"><strong id="sideVal">36.0 cm</strong> <small class="muted" data-text="gaugeSideRef">70 cm fee · 100 cm max</small></span>
+          </div>
+          <div class="gauge-track">
+            <div id="sideFill" class="gauge-fill" data-state="ok"></div>
+            <span class="gauge-marker" style="left: 70%" title="70 cm"></span>
+          </div>
+        </div>
+
+        <div class="gauge-item">
+          <div class="gauge-head">
+            <span class="label" data-text="gaugeSumLabel">Dimension sum (L+W+H)</span>
+            <span class="num gauge-val"><strong id="sumVal">81.0 cm</strong> <small class="muted" data-text="gaugeSumRef">200 cm max</small></span>
+          </div>
+          <div class="gauge-track">
+            <div id="sumFill" class="gauge-fill" data-state="ok"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdCubic">Cubic (L×W×H÷6000)</span>
+          <strong id="bdCubic" class="num" dir="ltr">0.00 kg</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdActual">Actual weight</span>
+          <strong id="bdActual" class="num" dir="ltr">0.00 kg</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdVolume">Volume</span>
+          <strong id="bdVolume" class="num" dir="ltr">0.00 L</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdSpecialFee">&gt;70 cm surcharge</span>
+          <strong id="bdSpecialFee" class="num" dir="ltr">None</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Official Constants (Brazil)</h3>
+      <p data-text="regionNotice"></p>
+      <p class="constants-note" data-text="constantsNote"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=br-correios-size&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Brazil-specific app: UI supports Brazilian Portuguese (pt) + English (en) only.
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Correios Box & Vol Weight",
+    "regionBadge": "Brazil · BR",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "heroLabel": "Billed freight weight (PAC / SEDEX)",
+    "statusOk": "Standard OK",
+    "statusFee": "Special fee >70 cm",
+    "statusBelow": "Below minimum",
+    "statusOver": "Exceeds limit",
+    "reasonExempt": "Cubic {cubic} kg ≤ {limit} kg exempt · billed by actual weight",
+    "reasonCubic": "Billed by cubic weight (+{delta} kg vs actual {actual} kg)",
+    "reasonActual": "Actual weight ≥ cubic ({cubic} kg) · billed by actual weight",
+    "heroSubSummary": "Sum {sum} / 200 cm · Max side {max} / 100 cm",
+    "presetsLabel": "Quick box presets (cm)",
+    "presetP": "Box S",
+    "presetM": "Box M",
+    "presetG": "Box L",
+    "presetLong": "Long >70",
+    "lengthLabel": "Length (cm)",
+    "widthLabel": "Width (cm)",
+    "heightLabel": "Height (cm)",
+    "weightLabel": "Actual weight (kg)",
+    "exemptionLabel": "Cubic weight exemption rule",
+    "ruleExempt5": "≤ 5 kg exempt (PAC/SEDEX)",
+    "ruleExempt10": "≤ 10 kg exempt (Counter)",
+    "ruleAlways": "Always max (0 kg)",
+    "visualTitle": "Box Proportions & Limit Gauges",
+    "legendOk": "Within limits",
+    "legendFee": ">70 cm fee",
+    "legendOver": "Over limit",
+    "gaugeSideLabel": "Longest side",
+    "gaugeSideRef": "70 cm fee · 100 cm max",
+    "gaugeSumLabel": "Dimension sum (L+W+H)",
+    "gaugeSumRef": "200 cm max",
+    "bdCubic": "Cubic (L×W×H÷6000)",
+    "bdActual": "Actual weight",
+    "bdVolume": "Volume",
+    "bdSpecialFee": ">70 cm surcharge",
+    "feeNo": "None",
+    "feeYes": "Applies (~R$ 22.60 ref.)",
+    "alertSideOver100": "Longest side ({max} cm) exceeds 100 cm PAC/SEDEX cap.",
+    "alertSumOver200": "Sum L+W+H ({sum} cm) exceeds 200 cm PAC/SEDEX cap.",
+    "alertWeightOver30": "Weight ({w} kg) exceeds 30 kg PAC/SEDEX cap.",
+    "alertBelowMin": "Below minimum Correios box size (15 × 10 × 1 cm).",
+    "alertSpecial70": "Side > 70 cm triggers Special Format Handling Fee (~R$ 22.60 ref.).",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Brazil Correios 2025–2026 PAC/SEDEX rules). Not official legal, tax, or financial advice.",
+    "regionHeading": "Applicable Region & Official Constants (Brazil)",
+    "regionNotice": "Built strictly for Brazilian Correios domestic PAC and SEDEX parcel rules (BR). Local offline estimate only — not official legal, tax, or shipping tariff advice. Always confirm final rates with Correios or your freight integrator.",
+    "constantsNote": "2025–2026 reference constants: Min box 15 × 10 × 1 cm · Max side 100 cm · Max sum (L+W+H) 200 cm · Max weight 30 kg · Side > 70 cm special format fee (ref. ~R$ 22.60) · Cubic weight = (L × W × H) / 6000 (≤ 5 kg exempt on most gateways/contracts; ≤ 10 kg counter rule).",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "Correios Box & Vol Weight (BR · {rule})\nBox: {l} × {w} × {h} cm (Sum: {sum} / 200 cm, Max side: {max} / 100 cm)\nActual: {actual} kg · Cubic: {cubic} kg · Billed: {billed} kg\nStatus: {status}"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Correios: Cubagem e Limites",
+    "regionBadge": "Brasil · BR",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda e Regras",
+    "close": "Fechar",
+    "heroLabel": "Peso considerado no frete (PAC / SEDEX)",
+    "statusOk": "Padrão OK",
+    "statusFee": "Taxa >70 cm",
+    "statusBelow": "Abaixo do mínimo",
+    "statusOver": "Fora do padrão",
+    "reasonExempt": "Cúbico {cubic} kg ≤ {limit} kg isento · vale o peso real",
+    "reasonCubic": "Cobrado pelo peso cúbico (+{delta} kg sobre os {actual} kg reais)",
+    "reasonActual": "Peso real ≥ cúbico ({cubic} kg) · vale o peso real",
+    "heroSubSummary": "Soma {sum} / 200 cm · Maior lado {max} / 100 cm",
+    "presetsLabel": "Caixas rápidas (cm)",
+    "presetP": "Caixa P",
+    "presetM": "Caixa M",
+    "presetG": "Caixa G",
+    "presetLong": "Longo >70",
+    "lengthLabel": "Comprimento (cm)",
+    "widthLabel": "Largura (cm)",
+    "heightLabel": "Altura (cm)",
+    "weightLabel": "Peso real (kg)",
+    "exemptionLabel": "Regra de isenção do peso cúbico",
+    "ruleExempt5": "Isento até 5 kg (Padrão)",
+    "ruleExempt10": "Isento até 10 kg (Agência)",
+    "ruleAlways": "Sempre maior (0 kg)",
+    "visualTitle": "Proporção da Caixa e Limites",
+    "legendOk": "Dentro do limite",
+    "legendFee": "Taxa >70 cm",
+    "legendOver": "Excede limite",
+    "gaugeSideLabel": "Maior lado",
+    "gaugeSideRef": "70 cm taxa · 100 cm máx",
+    "gaugeSumLabel": "Soma (C+L+A)",
+    "gaugeSumRef": "200 cm máx",
+    "bdCubic": "Peso cúbico (÷6000)",
+    "bdActual": "Peso real",
+    "bdVolume": "Volume",
+    "bdSpecialFee": "Taxa formato >70 cm",
+    "feeNo": "Não aplica",
+    "feeYes": "Aplica (~R$ 22,60 ref.)",
+    "alertSideOver100": "O maior lado ({max} cm) ultrapassa o limite de 100 cm.",
+    "alertSumOver200": "A soma C+L+A ({sum} cm) ultrapassa o limite de 200 cm.",
+    "alertWeightOver30": "O peso ({w} kg) ultrapassa o teto de 30 kg do PAC/SEDEX.",
+    "alertBelowMin": "Abaixo das dimensões mínimas dos Correios (15 × 10 × 1 cm).",
+    "alertSpecial70": "Lado > 70 cm gera Taxa de Manuseio / Formato Especial (~R$ 22,60 ref.).",
+    "copySummary": "Copiar resumo",
+    "reset": "Redefinir",
+    "copied": "Resumo copiado.",
+    "copyFallback": "Não foi possível copiar. Selecione os dados na tela.",
+    "resetDone": "Valores redefinidos.",
+    "undo": "Desfazer",
+    "disclaimerShort": "Apenas estimativa local (regras Correios Brasil 2025–2026). Não substitui cotação oficial nem parecer jurídico/fiscal.",
+    "regionHeading": "Região Aplicável e Regras Oficiais (Brasil)",
+    "regionNotice": "Desenvolvido exclusivamente para pacotes nacionais PAC e SEDEX dos Correios (BR). Cálculo offline apenas para referência — não constitui parecer jurídico, fiscal ou financeiro. Confirme sempre a tarifa final nos Correios ou na sua plataforma de frete.",
+    "constantsNote": "Parâmetros 2025–2026: Mínimo 15 × 10 × 1 cm · Lado máx. 100 cm · Soma máx. (C+L+A) 200 cm · Peso máx. 30 kg · Lado > 70 cm aciona taxa de formato especial (ref. ~R$ 22,60) · Peso cúbico = (C × L × A) / 6000 (isenção até 5 kg na maioria dos contratos/gateways ou até 10 kg em regras de balcão).",
+    "share": "Compartilhar",
+    "shareCopied": "Link copiado.",
+    "shareFailed": "Não foi possível compartilhar ou copiar o link.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsAria": "Mais apps de TaiOne (abre em uma nova aba)",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "summaryTemplate": "Correios: Cubagem e Limites (BR · {rule})\nCaixa: {l} × {w} × {h} cm (Soma: {sum} / 200 cm, Maior lado: {max} / 100 cm)\nPeso real: {actual} kg · Cúbico: {cubic} kg · Cobrado: {billed} kg\nSituação: {status}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Official Brazilian Correios PAC/SEDEX domestic parcel constants (2025–2026 model).
+const CORREIOS_LIMITS = Object.freeze({
+  minDimsCm: [15, 10, 1], // Sorted descending: L >= 15, W >= 10, H >= 1
+  maxSideCm: 100,
+  specialSideCm: 70,
+  maxSumCm: 200,
+  maxWeightKg: 30,
+  cubicDivisor: 6000,
+  specialFeeRefBrl: 22.6
+});
+
+const EXEMPTION_RULES = Object.freeze({
+  exempt5: 5,
+  exempt10: 10,
+  always: 0
+});
+
+const BOX_PRESETS = Object.freeze({
+  p: { length: 24, width: 16, height: 12 },
+  m: { length: 36, width: 27, height: 18 },
+  g: { length: 50, width: 40, height: 30 },
+  long70: { length: 75, width: 20, height: 20 }
+});
+
+function clampNum(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function roundTo(value, decimals) {
+  const factor = 10 ** decimals;
+  return Math.round((value + Number.EPSILON) * factor) / factor;
+}
+
+function normalizeInput(input = {}) {
+  const rule = Object.hasOwn(EXEMPTION_RULES, input.exemptionRule)
+    ? input.exemptionRule
+    : 'exempt5';
+  return {
+    schemaVersion: 1,
+    length: roundTo(clampNum(input.length, 0.5, 300, 36), 1),
+    width: roundTo(clampNum(input.width, 0.5, 300, 27), 1),
+    height: roundTo(clampNum(input.height, 0.5, 300, 18), 1),
+    actualWeight: roundTo(clampNum(input.actualWeight, 0.1, 100, 2), 2),
+    exemptionRule: rule
+  };
+}
+
+function evaluateCorreios(input = {}) {
+  const cfg = normalizeInput(input);
+  const sortedDims = [cfg.length, cfg.width, cfg.height].sort((a, b) => b - a);
+  const maxSide = sortedDims[0];
+  const sumDims = roundTo(cfg.length + cfg.width + cfg.height, 1);
+  const volumeCm3 = cfg.length * cfg.width * cfg.height;
+  const volumeLiters = roundTo(volumeCm3 / 1000, 2);
+  const cubicWeight = roundTo(volumeCm3 / CORREIOS_LIMITS.cubicDivisor, 2);
+
+  const exemptionThresholdKg = EXEMPTION_RULES[cfg.exemptionRule];
+  const cubicExempted = exemptionThresholdKg > 0 && cubicWeight <= exemptionThresholdKg;
+  const billedWeight = cubicExempted
+    ? cfg.actualWeight
+    : Math.max(cfg.actualWeight, cubicWeight);
+  const cubicApplies = !cubicExempted && cubicWeight > cfg.actualWeight;
+  const weightDelta = roundTo(Math.max(0, billedWeight - cfg.actualWeight), 2);
+
+  const belowMin =
+    sortedDims[0] < CORREIOS_LIMITS.minDimsCm[0] ||
+    sortedDims[1] < CORREIOS_LIMITS.minDimsCm[1] ||
+    sortedDims[2] < CORREIOS_LIMITS.minDimsCm[2];
+  const sideOver100 = maxSide > CORREIOS_LIMITS.maxSideCm;
+  const sumOver200 = sumDims > CORREIOS_LIMITS.maxSumCm;
+  const weightOver30 =
+    cfg.actualWeight > CORREIOS_LIMITS.maxWeightKg ||
+    billedWeight > CORREIOS_LIMITS.maxWeightKg;
+  const overLimit = sideOver100 || sumOver200 || weightOver30;
+  const hasSpecialSideFee = maxSide > CORREIOS_LIMITS.specialSideCm;
+
+  let status = 'ok';
+  if (overLimit) status = 'over';
+  else if (belowMin) status = 'below';
+  else if (hasSpecialSideFee) status = 'fee';
+
+  return {
+    config: cfg,
+    sortedDims,
+    maxSide,
+    sumDims,
+    volumeLiters,
+    cubicWeight,
+    exemptionThresholdKg,
+    cubicExempted,
+    cubicApplies,
+    billedWeight: roundTo(billedWeight, 2),
+    weightDelta,
+    belowMin,
+    sideOver100,
+    sumOver200,
+    weightOver30,
+    overLimit,
+    hasSpecialSideFee,
+    headroomTo70: roundTo(CORREIOS_LIMITS.specialSideCm - maxSide, 1),
+    headroomTo100: roundTo(CORREIOS_LIMITS.maxSideCm - maxSide, 1),
+    headroomTo200: roundTo(CORREIOS_LIMITS.maxSumCm - sumDims, 1),
+    status
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    CORREIOS_LIMITS,
+    EXEMPTION_RULES,
+    BOX_PRESETS,
+    normalizeInput,
+    evaluateCorreios
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'br-correios-size.language';
+const stateKey = 'br-correios-size.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  length: 36,
+  width: 27,
+  height: 18,
+  actualWeight: 2,
+  exemptionRule: 'exempt5'
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeInput(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeInput(DEFAULT_STATE);
+    return normalizeInput(parsed);
+  } catch {
+    return normalizeInput(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'br-correios-size', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderBoxSvg(result) {
+  const svg = el('boxSvg');
+  if (!svg) return;
+  const { length, width, height } = result.config;
+  const strokeColor = result.status === 'over' ? '#a63429'
+    : (result.status === 'fee' || result.status === 'below') ? '#9a5b13'
+    : '#2f5746';
+  const fillTop = result.status === 'over' ? '#faeae8'
+    : (result.status === 'fee' || result.status === 'below') ? '#fbf2e1'
+    : '#e6eee9';
+  const fillFront = '#fffef9';
+  const fillSide = '#ebe8dd';
+
+  // Proportional visual projection (clamped ratios so extreme boxes remain clear)
+  const maxDim = Math.max(length, width, height, 1);
+  const scale = 135 / maxDim;
+  const pxL = Math.max(36, Math.min(240, length * scale));
+  const pxW = Math.max(24, Math.min(130, width * scale * 0.72));
+  const pxH = Math.max(18, Math.min(108, height * scale * 0.85));
+
+  const dx = pxW * 0.62;
+  const dy = -pxW * 0.36;
+  const cx = 320;
+  const cy = 114;
+  const x0 = cx - (pxL + dx) / 2;
+  const y0 = cy + (pxH - dy) / 2;
+
+  // Front face bottom-left (x0, y0)
+  const fBL = [x0, y0];
+  const fBR = [x0 + pxL, y0];
+  const fTR = [x0 + pxL, y0 - pxH];
+  const fTL = [x0, y0 - pxH];
+
+  // Back/Right face shifted by (dx, dy)
+  const bBR = [fBR[0] + dx, fBR[1] + dy];
+  const bTR = [fTR[0] + dx, fTR[1] + dy];
+  const bTL = [fTL[0] + dx, fTL[1] + dy];
+
+  const poly = pts => pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const nodes = [];
+
+  // Ground shadow
+  nodes.push(svgEl('polygon', {
+    points: poly([[fBL[0] + 4, fBL[1] + 8], [fBR[0] + 4, fBR[1] + 8], [bBR[0] + 6, bBR[1] + 8], [fBL[0] + dx + 4, fBL[1] + dy + 8]]),
+    fill: '#252f28', 'fill-opacity': 0.06
+  }));
+
+  // Top, Right, Front faces
+  nodes.push(svgEl('polygon', {
+    points: poly([fTL, fTR, bTR, bTL]),
+    fill: fillTop, stroke: strokeColor, 'stroke-width': 2, 'stroke-linejoin': 'round'
+  }));
+  nodes.push(svgEl('polygon', {
+    points: poly([fBR, bBR, bTR, fTR]),
+    fill: fillSide, stroke: strokeColor, 'stroke-width': 2, 'stroke-linejoin': 'round'
+  }));
+  nodes.push(svgEl('polygon', {
+    points: poly([fBL, fBR, fTR, fTL]),
+    fill: fillFront, stroke: strokeColor, 'stroke-width': 2.2, 'stroke-linejoin': 'round'
+  }));
+
+  // Packing tape accent line on top face
+  const mid1 = [(fTL[0] + bTL[0]) / 2, (fTL[1] + bTL[1]) / 2];
+  const mid2 = [(fTR[0] + bTR[0]) / 2, (fTR[1] + bTR[1]) / 2];
+  nodes.push(svgEl('line', {
+    x1: mid1[0].toFixed(1), y1: mid1[1].toFixed(1),
+    x2: mid2[0].toFixed(1), y2: mid2[1].toFixed(1),
+    stroke: strokeColor, 'stroke-width': 1.4, 'stroke-dasharray': '5 4', 'stroke-opacity': 0.5
+  }));
+
+  // Dimension callouts
+  const labelStyle = { fill: '#252f28', 'font-size': 12, 'font-weight': 700 };
+  nodes.push(svgEl('text', {
+    x: ((fBL[0] + fBR[0]) / 2).toFixed(1),
+    y: (fBL[1] + 22).toFixed(1),
+    'text-anchor': 'middle', ...labelStyle
+  }, `${length} cm`));
+
+  nodes.push(svgEl('text', {
+    x: ((fBR[0] + bBR[0]) / 2 + 12).toFixed(1),
+    y: ((fBR[1] + bBR[1]) / 2 + 12).toFixed(1),
+    'text-anchor': 'start', ...labelStyle
+  }, `${width} cm`));
+
+  nodes.push(svgEl('text', {
+    x: (fTL[0] - 10).toFixed(1),
+    y: ((fTL[1] + fBL[1]) / 2 + 4).toFixed(1),
+    'text-anchor': 'end', ...labelStyle
+  }, `${height} cm`));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateCorreios(state);
+  state = res.config;
+
+  // Status pill
+  const statusMap = {
+    ok: t.statusOk,
+    fee: t.statusFee,
+    below: t.statusBelow,
+    over: t.statusOver
+  };
+  const pill = el('statusPill');
+  pill.dataset.status = res.status;
+  pill.textContent = statusMap[res.status];
+
+  // Primary metric
+  el('billedWeightValue').textContent = res.billedWeight.toFixed(2) + ' kg';
+  let reason = '';
+  if (res.cubicExempted) {
+    reason = t.reasonExempt
+      .replace('{cubic}', res.cubicWeight.toFixed(2))
+      .replace('{limit}', String(res.exemptionThresholdKg));
+  } else if (res.cubicApplies) {
+    reason = t.reasonCubic
+      .replace('{delta}', res.weightDelta.toFixed(2))
+      .replace('{actual}', res.config.actualWeight.toFixed(2));
+  } else {
+    reason = t.reasonActual.replace('{cubic}', res.cubicWeight.toFixed(2));
+  }
+  el('billingReason').textContent = reason;
+
+  el('heroSubSummary').textContent = t.heroSubSummary
+    .replace('{sum}', res.sumDims.toFixed(1))
+    .replace('{max}', res.maxSide.toFixed(1));
+
+  // Alerts list
+  const alertList = el('limitAlerts');
+  const alerts = [];
+  if (res.sideOver100) alerts.push({ text: t.alertSideOver100.replace('{max}', res.maxSide.toFixed(1)), danger: true });
+  if (res.sumOver200) alerts.push({ text: t.alertSumOver200.replace('{sum}', res.sumDims.toFixed(1)), danger: true });
+  if (res.weightOver30) alerts.push({ text: t.alertWeightOver30.replace('{w}', Math.max(res.config.actualWeight, res.billedWeight).toFixed(2)), danger: true });
+  if (res.belowMin) alerts.push({ text: t.alertBelowMin, danger: false });
+  if (res.hasSpecialSideFee) alerts.push({ text: t.alertSpecial70, danger: false });
+
+  if (alerts.length) {
+    alertList.hidden = false;
+    alertList.replaceChildren(...alerts.map(a => {
+      const li = document.createElement('li');
+      li.className = 'alert-item' + (a.danger ? ' is-danger' : '');
+      li.textContent = a.text;
+      return li;
+    }));
+  } else {
+    alertList.hidden = true;
+    alertList.replaceChildren();
+  }
+
+  // Preset & Rule buttons
+  for (const btn of document.querySelectorAll('[data-preset]')) {
+    const p = BOX_PRESETS[btn.dataset.preset];
+    const active = p && p.length === state.length && p.width === state.width && p.height === state.height;
+    btn.setAttribute('aria-pressed', String(Boolean(active)));
+  }
+  for (const btn of document.querySelectorAll('[data-rule]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.rule === state.exemptionRule));
+  }
+
+  // Sync numeric inputs (skip active input so typing isn't overwritten)
+  const syncField = (id, val) => {
+    const inp = el(id);
+    if (document.activeElement !== inp) inp.value = String(val);
+  };
+  syncField('dimL', state.length);
+  syncField('dimW', state.width);
+  syncField('dimH', state.height);
+  syncField('actualWeight', state.actualWeight);
+
+  // Gauges
+  const sidePct = Math.min(100, (res.maxSide / CORREIOS_LIMITS.maxSideCm) * 100);
+  const sideState = res.sideOver100 ? 'over' : res.hasSpecialSideFee ? 'fee' : 'ok';
+  el('sideVal').textContent = `${res.maxSide.toFixed(1)} cm`;
+  const sideFill = el('sideFill');
+  sideFill.style.width = `${sidePct.toFixed(1)}%`;
+  sideFill.dataset.state = sideState;
+
+  const sumPct = Math.min(100, (res.sumDims / CORREIOS_LIMITS.maxSumCm) * 100);
+  const sumState = res.sumOver200 ? 'over' : 'ok';
+  el('sumVal').textContent = `${res.sumDims.toFixed(1)} cm`;
+  const sumFill = el('sumFill');
+  sumFill.style.width = `${sumPct.toFixed(1)}%`;
+  sumFill.dataset.state = sumState;
+
+  // Breakdown
+  el('bdCubic').textContent = `${res.cubicWeight.toFixed(2)} kg`;
+  el('bdActual').textContent = `${res.config.actualWeight.toFixed(2)} kg`;
+  el('bdVolume').textContent = `${res.volumeLiters.toFixed(2)} L`;
+  el('bdSpecialFee').textContent = res.hasSpecialSideFee ? t.feeYes : t.feeNo;
+
+  renderBoxSvg(res);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-preset]')) {
+  btn.onclick = () => {
+    const p = BOX_PRESETS[btn.dataset.preset];
+    if (!p) return;
+    state = normalizeInput({ ...state, length: p.length, width: p.width, height: p.height });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-rule]')) {
+  btn.onclick = () => {
+    state = normalizeInput({ ...state, exemptionRule: btn.dataset.rule });
+    saveState();
+    render();
+  };
+}
+
+function bindDim(inputId, downId, upId, key, step, minVal) {
+  const inp = el(inputId);
+  const update = next => {
+    state = normalizeInput({ ...state, [key]: next });
+    saveState();
+    render();
+  };
+  el(downId).onclick = () => update(Math.max(minVal, state[key] - step));
+  el(upId).onclick = () => update(state[key] + step);
+  inp.oninput = () => {
+    const v = Number(inp.value);
+    if (Number.isFinite(v) && v >= minVal) update(v);
+  };
+  inp.onblur = () => { inp.value = String(state[key]); };
+}
+
+bindDim('dimL', 'dimLDown', 'dimLUp', 'length', 5, 0.5);
+bindDim('dimW', 'dimWDown', 'dimWUp', 'width', 5, 0.5);
+bindDim('dimH', 'dimHDown', 'dimHUp', 'height', 5, 0.5);
+bindDim('actualWeight', 'weightDown', 'weightUp', 'actualWeight', 0.5, 0.1);
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = evaluateCorreios(state);
+  const ruleLabel = state.exemptionRule === 'exempt5' ? t.ruleExempt5
+    : state.exemptionRule === 'exempt10' ? t.ruleExempt10
+    : t.ruleAlways;
+  const statusMap = {
+    ok: t.statusOk,
+    fee: t.statusFee,
+    below: t.statusBelow,
+    over: t.statusOver
+  };
+  const text = t.summaryTemplate
+    .replace('{rule}', ruleLabel)
+    .replace('{l}', String(res.config.length))
+    .replace('{w}', String(res.config.width))
+    .replace('{h}', String(res.config.height))
+    .replace('{sum}', res.sumDims.toFixed(1))
+    .replace('{max}', res.maxSide.toFixed(1))
+    .replace('{actual}', res.config.actualWeight.toFixed(2))
+    .replace('{cubic}', res.cubicWeight.toFixed(2))
+    .replace('{billed}', res.billedWeight.toFixed(2))
+    .replace('{status}', statusMap[res.status]);
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeInput(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeInput(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Global error boundary fallback
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>
